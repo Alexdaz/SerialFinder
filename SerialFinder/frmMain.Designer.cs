@@ -38,6 +38,7 @@
             btnCopyFirmware = new Button();
             lblFirmwareSerial = new Label();
             txtbFirmwareSerial = new TextBox();
+            btnExport = new Button();
             SuspendLayout();
             // 
             // lblSerial
@@ -124,11 +125,22 @@
             btnCopyFirmware.UseVisualStyleBackColor = true;
             btnCopyFirmware.Click += btnCopyFirmware_Click;
             // 
+            // btnExport
+            // 
+            btnExport.Location = new Point(12, 122);
+            btnExport.Name = "btnExport";
+            btnExport.Size = new Size(464, 29);
+            btnExport.TabIndex = 9;
+            btnExport.Text = "Export Keys";
+            btnExport.UseVisualStyleBackColor = true;
+            btnExport.Click += btnExport_Click;
+            // 
             // frmMain
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(488, 126);
+            ClientSize = new Size(488, 163);
+            Controls.Add(btnExport);
             Controls.Add(btnCopyFirmware);
             Controls.Add(txtbFirmwareSerial);
             Controls.Add(lblFirmwareSerial);
@@ -158,5 +170,6 @@
         private Button btnCopyFirmware;
         private Label lblFirmwareSerial;
         private TextBox txtbFirmwareSerial;
+        private Button btnExport;
     }
 }

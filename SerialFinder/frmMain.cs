@@ -156,6 +156,61 @@ namespace SerialFinder
             return string.Empty;
         }
 
+        private static string GetWindowsEdition()
+        {
+            var edition = "Unknown";
+            var version = string.Empty;
+
+            try
+            {
+                using var searcher = new ManagementObjectSearcher("SELECT Caption FROM Win32_OperatingSystem");
+
+                foreach (ManagementObject obj in searcher.Get())
+                {
+                    using (obj)
+                    {
+                        if (obj["Caption"] is string caption && !string.IsNullOrWhiteSpace(caption))
+                        {
+                            edition = caption.Trim();
+                            break;
+                        }
+                    }
+                }
+
+                using RegistryKey? key = OpenLocalMachineKey(REGPATH);
+
+                if (key?.GetValue("DisplayVersion") is string displayVersion)
+                {
+                    version = displayVersion;
+                }
+            }
+            catch
+            {
+                // The edition is only extra info for the .txt file; ignore failures.
+            }
+
+            return version.Length > 0 ? $"{edition} ({version})" : edition;
+        }
+
+        private static string KeyOrNotFound(string key) => key.Length > 0 ? key : "Not found";
+
+        private string BuildKeysReport()
+        {
+            var sb = new System.Text.StringBuilder();
+
+            sb.AppendLine("Serial Finder - Windows product keys");
+            sb.AppendLine();
+            sb.AppendLine($"Date:         {DateTime.Now:yyyy-MM-dd HH:mm}");
+            sb.AppendLine($"Computer:     {Environment.MachineName}");
+            sb.AppendLine($"Windows:      {GetWindowsEdition()}");
+            sb.AppendLine();
+            sb.AppendLine($"Product Key:  {KeyOrNotFound(txtbSerial.Text)}");
+            sb.AppendLine($"Backup Key:   {KeyOrNotFound(txtbBackupSerial.Text)}");
+            sb.AppendLine($"Firmware Key: {KeyOrNotFound(txtbFirmwareSerial.Text)}");
+
+            return sb.ToString();
+        }
+
         public frmMain()
         {
             InitializeComponent();
@@ -167,6 +222,8 @@ namespace SerialFinder
             btnCopy.Enabled = txtbSerial.Text.Length > 0;
             btnCopyBackup.Enabled = txtbBackupSerial.Text.Length > 0;
             btnCopyFirmware.Enabled = txtbFirmwareSerial.Text.Length > 0;
+
+            btnExport.Enabled = btnCopy.Enabled || btnCopyBackup.Enabled || btnCopyFirmware.Enabled;
         }
 
         protected override void OnShown(EventArgs e)
@@ -200,6 +257,35 @@ namespace SerialFinder
             if (txtbFirmwareSerial.Text.Length > 0)
             {
                 Clipboard.SetText(txtbFirmwareSerial.Text);
+            }
+        }
+
+        private void btnExport_Click(object sender, EventArgs e)
+        {
+            using var dialog = new SaveFileDialog
+            {
+                Title = "Save product keys",
+                Filter = "Text files (*.txt)|*.txt",
+                FileName = $"SerialFinder_{Environment.MachineName}.txt",
+                DefaultExt = "txt",
+                AddExtension = true,
+                OverwritePrompt = true
+            };
+
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            try
+            {
+                File.WriteAllText(dialog.FileName, BuildKeysReport(), System.Text.Encoding.UTF8);
+
+                MessageBox.Show(this, $"Keys saved to:{Environment.NewLine}{dialog.FileName}", "Saved", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, $"Could not save the file: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }
